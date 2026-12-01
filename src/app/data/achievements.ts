@@ -9,7 +9,7 @@ export const DEFAULT_ACHIEVEMENTS: Achievement[] = [
     id: 3,
     name: 'Earn S+',
     icon: '⭐',
-    iconUrl: 'https://wiki.leagueoflegends.com/en-us/images/Arena_Vote_phase.png',
+    iconUrl: 'https://wiki.leagueoflegends.com/en-us/images/Style-_Rank_S_Emote.png',
     gameMode: 'Rift'
   },
   {
