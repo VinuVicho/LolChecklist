@@ -19,7 +19,8 @@
 }
 
 .champion-name {
-  @apply text-base font-bold text-gray-900 dark:text-white text-center;
+  @apply text-sm font-bold text-gray-900 dark:text-white text-center whitespace-nowrap overflow-hidden text-ellipsis;
+  max-width: 137px;
 }
 
 .achievements-container {
