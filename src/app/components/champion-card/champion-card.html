@@ -27,7 +27,11 @@
           class="achievement-label"
           [title]="achievement.name"
         >
-          <span class="achievement-icon">{{ achievement.icon }}</span>
+          @if (achievement.iconUrl) {
+            <img class="achievement-icon achievement-icon-img" [src]="achievement.iconUrl" [alt]="achievement.name" />
+          } @else {
+            <span class="achievement-icon">{{ achievement.icon }}</span>
+          }
         </label>
       </div>
     }

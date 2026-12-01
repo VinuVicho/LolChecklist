@@ -43,6 +43,10 @@
   @apply text-xl block p-1.5 rounded-lg transition-colors;
 }
 
+.achievement-icon-img {
+  @apply w-[40px] h-[40px] object-contain;
+}
+
 /* Green background when checkbox is checked */
 .achievement-checkbox:checked + .achievement-label .achievement-icon {
   @apply bg-green-500 dark:bg-green-800;

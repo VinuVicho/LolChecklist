@@ -2,7 +2,11 @@
   @for (item of items(); track item.achievement.id) {
     <div class="achievement-progress-row" [title]="item.achievement.name">
       <span class="achievement-label">
-        <span class="achievement-icon">{{ item.achievement.icon }}</span>
+        @if (item.achievement.iconUrl) {
+          <img class="achievement-icon achievement-icon-img" [src]="item.achievement.iconUrl" [alt]="item.achievement.name" />
+        } @else {
+          <span class="achievement-icon">{{ item.achievement.icon }}</span>
+        }
         <span class="achievement-name">{{ item.achievement.name }}</span>
       </span>
       <div class="progress-track">

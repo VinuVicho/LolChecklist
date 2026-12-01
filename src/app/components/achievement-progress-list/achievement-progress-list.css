@@ -16,6 +16,10 @@
   @apply text-lg shrink-0;
 }
 
+.achievement-icon-img {
+  @apply w-[30px] h-[30px] object-contain;
+}
+
 .achievement-name {
   @apply text-sm font-medium text-gray-700 dark:text-gray-200 truncate;
 }

@@ -23,6 +23,12 @@ export interface Achievement {
   icon: string;
 
   /**
+   * Optional image URL for a custom achievement icon. Not every achievement
+   * has one; when absent, `icon` is used instead.
+   */
+  iconUrl?: string;
+
+  /**
    * Game mode category this achievement belongs to
    */
   gameMode: GameMode;
