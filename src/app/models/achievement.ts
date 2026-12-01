@@ -1,9 +1,4 @@
 /**
- * Represents the game mode category for an achievement
- */
-export type GameMode = 'Rift' | 'ARAM' | 'Custom';
-
-/**
  * Achievement model for League of Legends pre-game checklist
  */
 export interface Achievement {
@@ -27,9 +22,25 @@ export interface Achievement {
    * has one; when absent, `icon` is used instead.
    */
   iconUrl?: string;
+}
+
+/**
+ * A named, ready-made selection of achievements shown as a button above the checklist
+ */
+export interface AchievementPreset {
+  /**
+   * Stable identifier, persisted to localStorage
+   */
+  id: string;
 
   /**
-   * Game mode category this achievement belongs to
+   * Button label
    */
-  gameMode: GameMode;
+  label: string;
+
+  /**
+   * IDs of the achievements this preset tracks. Omitted for the custom preset,
+   * whose selection is chosen by the user.
+   */
+  achievementIds?: number[];
 }

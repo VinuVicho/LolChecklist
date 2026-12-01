@@ -1,4 +1,58 @@
 <section class="champion-checklist">
+  <div class="preset-section">
+    <div class="preset-row">
+      <div class="preset-buttons" role="group" aria-label="Achievement presets">
+        @for (preset of presets; track preset.id) {
+          <button
+            type="button"
+            class="preset-button"
+            [class.preset-button-active]="selectedPresetId() === preset.id"
+            [attr.aria-pressed]="selectedPresetId() === preset.id"
+            (click)="selectPreset(preset.id)"
+          >
+            {{ preset.label }}
+          </button>
+        }
+      </div>
+
+      <div class="save-load-buttons">
+        <button type="button" class="save-load-button save-load-button-first" title="Save progress to file" (click)="saveToFile()">
+          Save to file
+        </button>
+        <button type="button" class="save-load-button save-load-button-last" title="Load progress from file" (click)="fileInput.click()">
+          Load from file
+        </button>
+        <input #fileInput type="file" accept="application/json" hidden (change)="loadFromFile($event)" />
+      </div>
+    </div>
+
+    @if (isCustomPreset()) {
+      <div class="custom-picker" role="group" [attr.aria-label]="'Pick up to ' + maxSelectedAchievements + ' achievements'">
+        @for (achievement of customPickableAchievements; track achievement.id) {
+          <button
+            type="button"
+            class="custom-chip"
+            [class.custom-chip-active]="customAchievementIds().includes(achievement.id)"
+            [attr.aria-pressed]="customAchievementIds().includes(achievement.id)"
+            [disabled]="
+              !customAchievementIds().includes(achievement.id) &&
+              customAchievementIds().length >= maxSelectedAchievements
+            "
+            (click)="toggleCustomAchievement(achievement.id)"
+          >
+            @if (achievement.iconUrl) {
+              <img class="custom-chip-icon" [src]="achievement.iconUrl" alt="" width="20" height="20" />
+            } @else {
+              <span>{{ achievement.icon }}</span>
+            }
+            <span>{{ achievement.name || 'Simple Checkbox' }}</span>
+          </button>
+        }
+        <span class="custom-hint">{{ customAchievementIds().length }} / {{ maxSelectedAchievements }}</span>
+      </div>
+    }
+  </div>
+
   <app-achievement-progress-list [items]="achievementProgress()" />
 
   <div class="filter-row">
@@ -26,16 +80,6 @@
         height="28"
       />
     </button>
-
-    <div class="save-load-buttons">
-      <button type="button" class="save-load-button" title="Save progress to file" (click)="saveToFile()">
-        Save to file
-      </button>
-      <button type="button" class="save-load-button" title="Load progress from file" (click)="fileInput.click()">
-        Load from file
-      </button>
-      <input #fileInput type="file" accept="application/json" hidden (change)="loadFromFile($event)" />
-    </div>
   </div>
 
   <div class="champion-grid">

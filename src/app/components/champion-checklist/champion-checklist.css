@@ -4,12 +4,60 @@
   @apply flex flex-col gap-6 w-full max-w-6xl;
 }
 
+.preset-section {
+  @apply flex flex-col gap-3;
+}
+
+.preset-row {
+  @apply flex flex-wrap items-center gap-3 justify-between;
+}
+
+.preset-buttons {
+  @apply flex flex-wrap items-center gap-0 self-start;
+}
+
+.preset-button {
+  @apply rounded-none first:rounded-l-md last:rounded-r-md bg-gray-100 dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer;
+}
+
+.preset-button-active {
+  @apply inset-ring-2 inset-ring-yellow-500 bg-gray-200 dark:bg-gray-700;
+}
+
+.custom-picker {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.custom-chip {
+  @apply flex items-center gap-2 rounded-md bg-gray-100 dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
+}
+
+.custom-chip-active {
+  @apply inset-ring-2 inset-ring-yellow-500 bg-gray-200 dark:bg-gray-700;
+}
+
+.custom-chip-icon {
+  @apply size-5 object-contain;
+}
+
+.custom-hint {
+  @apply text-sm text-gray-500 dark:text-gray-400;
+}
+
 .save-load-buttons {
-  @apply flex items-center gap-3 ml-auto;
+  @apply flex items-center gap-0 ml-auto;
 }
 
 .save-load-button {
-  @apply flex items-center gap-0 rounded-md bg-gray-100 dark:bg-gray-800 px-3 py-3 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer;
+  @apply rounded-none bg-gray-100 dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer;
+}
+
+.save-load-button-first {
+  @apply rounded-l-md;
+}
+
+.save-load-button-last {
+  @apply rounded-r-md;
 }
 
 .filter-row {

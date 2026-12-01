@@ -11,33 +11,35 @@
   <!-- Champion Name -->
   <h3 class="champion-name">{{ championName() }}</h3>
 
-  <!-- Achievement Checkboxes -->
-  <div class="achievements-container">
-    @for (achievement of achievements(); track achievement.id) {
-      <div class="achievement-item">
-        <input
-          type="checkbox"
-          [id]="'achievement-' + championId() + '-' + achievement.id"
-          [checked]="isAchievementChecked(achievement.id)"
-          (change)="onAchievementToggle(achievement.id)"
-          class="achievement-checkbox"
-        />
-        <label
-          [for]="'achievement-' + championId() + '-' + achievement.id"
-          class="achievement-label"
-          [title]="achievement.name"
-        >
-          @if (achievement.iconUrl) {
-            <img class="achievement-icon achievement-icon-img" [src]="achievement.iconUrl" [alt]="achievement.name" />
-          } @else {
-            <span class="achievement-icon">{{ achievement.icon }}</span>
-          }
-        </label>
-      </div>
-    }
-
-    @if (achievements().length === 0) {
+  <!-- Achievement Checkboxes (hidden when only 1 achievement is tracked) -->
+  @if (achievements().length > 1) {
+    <div class="achievements-container">
+      @for (achievement of achievements(); track achievement.id) {
+        <div class="achievement-item">
+          <input
+            type="checkbox"
+            [id]="'achievement-' + championId() + '-' + achievement.id"
+            [checked]="isAchievementChecked(achievement.id)"
+            (change)="onAchievementToggle(achievement.id)"
+            class="achievement-checkbox"
+          />
+          <label
+            [for]="'achievement-' + championId() + '-' + achievement.id"
+            class="achievement-label"
+            [title]="achievement.name"
+          >
+            @if (achievement.iconUrl) {
+              <img class="achievement-icon achievement-icon-img" [src]="achievement.iconUrl" [alt]="achievement.name" />
+            } @else {
+              <span class="achievement-icon">{{ achievement.icon }}</span>
+            }
+          </label>
+        </div>
+      }
+    </div>
+  } @else if (achievements().length === 0) {
+    <div class="achievements-container">
       <p class="no-achievements">No achievements selected</p>
-    }
-  </div>
+    </div>
+  }
 </div>

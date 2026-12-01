@@ -4,7 +4,13 @@ import { map } from 'rxjs';
 import { DataDragon } from '../../services/data-dragon';
 import { ChampionCard } from '../champion-card/champion-card';
 import { AchievementProgressList, AchievementProgress } from '../achievement-progress-list/achievement-progress-list';
-import { DEFAULT_ACHIEVEMENTS } from '../../data/achievements';
+import {
+  ACHIEVEMENT_PRESETS,
+  CUSTOM_PRESET_ID,
+  DEFAULT_ACHIEVEMENTS,
+  MAX_SELECTED_ACHIEVEMENTS,
+  SIMPLE_ACHIEVEMENT_ID
+} from '../../data/achievements';
 import { Achievement } from '../../models/achievement';
 import {
   CHAMPION_NAMES_BY_ROLE,
@@ -15,6 +21,8 @@ import {
 
 const DDRAGON_BASE_URL = 'https://ddragon.leagueoflegends.com';
 const STORAGE_KEY = 'lolChecklist.completedChampionIdsByAchievement';
+const PRESET_STORAGE_KEY = 'lolChecklist.selectedPresetId';
+const CUSTOM_ACHIEVEMENTS_STORAGE_KEY = 'lolChecklist.customAchievementIds';
 
 /**
  * View model combining Data Dragon champion data with a ready-to-use image URL
@@ -43,6 +51,39 @@ const loadFromStorage = (): CompletedChampionIdsByAchievement => {
 };
 
 /**
+ * Achievements the user may add to the custom list (everything except Simple)
+ */
+const CUSTOM_PICKABLE_ACHIEVEMENTS: Achievement[] = DEFAULT_ACHIEVEMENTS.filter(
+  achievement => achievement.id !== SIMPLE_ACHIEVEMENT_ID
+);
+
+const loadPresetIdFromStorage = (): string => {
+  const stored = localStorage.getItem(PRESET_STORAGE_KEY);
+  return ACHIEVEMENT_PRESETS.some(preset => preset.id === stored)
+    ? (stored as string)
+    : ACHIEVEMENT_PRESETS[0].id;
+};
+
+const loadCustomAchievementIdsFromStorage = (): number[] => {
+  const raw = localStorage.getItem(CUSTOM_ACHIEVEMENTS_STORAGE_KEY);
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    const knownIds = new Set(CUSTOM_PICKABLE_ACHIEVEMENTS.map(achievement => achievement.id));
+    return parsed
+      .filter((id): id is number => typeof id === 'number' && knownIds.has(id))
+      .slice(0, MAX_SELECTED_ACHIEVEMENTS);
+  } catch {
+    return [];
+  }
+};
+
+/**
  * Displays the selected achievements alongside a champion-card grid for every
  * champion in the latest Data Dragon dataset
  */
@@ -56,9 +97,46 @@ export class ChampionChecklist {
   private readonly dataDragon = inject(DataDragon);
 
   /**
-   * IDs of the achievements tracked across all champions (up to 3)
+   * Preset buttons shown above the checklist
    */
-  protected readonly selectedAchievementIds = signal<number[]>([1, 2, 3]);
+  protected readonly presets = ACHIEVEMENT_PRESETS;
+
+  /**
+   * Achievements offered by the custom list picker (all except Simple)
+   */
+  protected readonly customPickableAchievements = CUSTOM_PICKABLE_ACHIEVEMENTS;
+
+  protected readonly maxSelectedAchievements = MAX_SELECTED_ACHIEVEMENTS;
+
+  /**
+   * ID of the active preset. Persisted to localStorage.
+   */
+  protected readonly selectedPresetId = signal<string>(loadPresetIdFromStorage());
+
+  /**
+   * Whether the custom list preset is active (shows the achievement picker)
+   */
+  protected readonly isCustomPreset = computed<boolean>(
+    () => this.selectedPresetId() === CUSTOM_PRESET_ID
+  );
+
+  /**
+   * Achievements picked by the user for the custom list preset (up to 3).
+   * Persisted to localStorage.
+   */
+  protected readonly customAchievementIds = signal<number[]>(loadCustomAchievementIdsFromStorage());
+
+  /**
+   * IDs of the achievements tracked across all champions (up to 3), derived
+   * from the active preset
+   */
+  protected readonly selectedAchievementIds = computed<number[]>(() => {
+    if (this.isCustomPreset()) {
+      return this.customAchievementIds();
+    }
+    const preset = ACHIEVEMENT_PRESETS.find(p => p.id === this.selectedPresetId());
+    return preset?.achievementIds ?? [];
+  });
 
   /**
    * Full achievement data for the currently selected achievement IDs
@@ -194,6 +272,32 @@ export class ChampionChecklist {
     effect(() => {
       const data = this.completedChampionIdsByAchievement();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    });
+    effect(() => {
+      localStorage.setItem(PRESET_STORAGE_KEY, this.selectedPresetId());
+    });
+    effect(() => {
+      localStorage.setItem(CUSTOM_ACHIEVEMENTS_STORAGE_KEY, JSON.stringify(this.customAchievementIds()));
+    });
+  }
+
+  /**
+   * Switch to the given achievement preset
+   */
+  protected selectPreset(presetId: string): void {
+    this.selectedPresetId.set(presetId);
+  }
+
+  /**
+   * Add or remove an achievement from the custom list; adding is ignored once
+   * the maximum is reached
+   */
+  protected toggleCustomAchievement(achievementId: number): void {
+    this.customAchievementIds.update(current => {
+      if (current.includes(achievementId)) {
+        return current.filter(id => id !== achievementId);
+      }
+      return current.length >= MAX_SELECTED_ACHIEVEMENTS ? current : [...current, achievementId];
     });
   }
 
