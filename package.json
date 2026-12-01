@@ -4,7 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "build": "ng build && npm run postbuild",
+    "postbuild": "npx shx cp -r docs/browser/. docs/ && npx shx rm -rf docs/browser",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
@@ -28,6 +29,7 @@
     "jsdom": "^28.0.0",
     "postcss": "^8.5.34",
     "prettier": "^3.8.1",
+    "shx": "^0.4.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.2",
     "vitest": "^4.0.8"
