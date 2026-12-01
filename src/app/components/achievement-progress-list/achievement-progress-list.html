@@ -1,0 +1,18 @@
+<div class="achievement-progress-list">
+  @for (item of items(); track item.achievement.id) {
+    <div class="achievement-progress-row" [title]="item.achievement.name">
+      <span class="achievement-label">
+        <span class="achievement-icon">{{ item.achievement.icon }}</span>
+        <span class="achievement-name">{{ item.achievement.name }}</span>
+      </span>
+      <div class="progress-track">
+        <div class="progress-fill" [style.width.%]="percentFor(item)"></div>
+      </div>
+      <span class="progress-count">{{ item.completed }} / {{ item.total }}</span>
+    </div>
+  }
+
+  @if (items().length === 0) {
+    <p class="no-achievements">No achievements selected</p>
+  }
+</div>

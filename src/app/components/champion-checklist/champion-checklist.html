@@ -1,0 +1,54 @@
+<section class="champion-checklist">
+  <app-achievement-progress-list [items]="achievementProgress()" />
+
+  <div class="filter-row">
+    <div class="role-filters" role="group" aria-label="Filter champions by position">
+      @for (option of roleFilterOptions(); track option.id) {
+        <button
+          type="button"
+          class="role-filter-button"
+          [class.role-filter-button-active]="selectedRole() === option.id"
+          [attr.aria-pressed]="selectedRole() === option.id"
+          [title]="option.label"
+          (click)="toggleRole(option.id)"
+        >
+          <img class="role-filter-icon" [src]="option.iconUrl" [alt]="option.label" width="28" height="28" />
+        </button>
+      }
+    </div>
+
+    <button type="button" class="reroll-button" title="Shuffle champions" (click)="reroll()">
+      <img
+        class="reroll-icon"
+        src="https://wiki.leagueoflegends.com/en-us/images/thumb/PoC_Reroll_Dice_icon.png/400px-PoC_Reroll_Dice_icon.png"
+        alt=""
+        width="28"
+        height="28"
+      />
+    </button>
+
+    <div class="save-load-buttons">
+      <button type="button" class="save-load-button" title="Save progress to file" (click)="saveToFile()">
+        Save to file
+      </button>
+      <button type="button" class="save-load-button" title="Load progress from file" (click)="fileInput.click()">
+        Load from file
+      </button>
+      <input #fileInput type="file" accept="application/json" hidden (change)="loadFromFile($event)" />
+    </div>
+  </div>
+
+  <div class="champion-grid">
+    @for (champion of displayedChampions(); track champion.id) {
+      <app-champion-card
+        [championId]="champion.id"
+        [championName]="champion.name"
+        [championImageUrl]="champion.imageUrl"
+        [selectedAchievementIds]="selectedAchievementIds()"
+        [completedAchievementIds]="completedAchievementIdsFor(champion.id)"
+        (achievementToggled)="toggleAchievement(champion.id, $event)"
+        (allAchievementsToggled)="toggleAllAchievements(champion.id)"
+      />
+    }
+  </div>
+</section>

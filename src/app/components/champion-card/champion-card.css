@@ -1,0 +1,56 @@
+@reference "tailwindcss";
+
+.champion-card {
+  @apply flex flex-col items-center gap-1 p-1 bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-300 dark:border-gray-600 transition-all hover:shadow-lg;
+  max-width: 137px;
+}
+
+/* Green-tinted background when all achievements are completed */
+.champion-card.all-completed {
+  @apply bg-green-50 dark:bg-green-950 border-green-400 dark:border-green-700;
+}
+
+.champion-image-container {
+  @apply w-full aspect-square overflow-hidden rounded-md bg-gray-100 dark:bg-gray-700 cursor-pointer transition-opacity hover:opacity-90 active:opacity-75;
+}
+
+.champion-image {
+  @apply w-full h-full object-cover;
+}
+
+.champion-name {
+  @apply text-base font-bold text-gray-900 dark:text-white text-center;
+}
+
+.achievements-container {
+  @apply flex flex-row gap-1 justify-center w-full;
+}
+
+.achievement-item {
+  @apply relative;
+}
+
+.achievement-checkbox {
+  @apply absolute opacity-0 w-0 h-0;
+}
+
+.achievement-label {
+  @apply cursor-pointer transition-all hover:scale-110 active:scale-95;
+}
+
+.achievement-icon {
+  @apply text-xl block p-1.5 rounded-lg transition-colors;
+}
+
+/* Green background when checkbox is checked */
+.achievement-checkbox:checked + .achievement-label .achievement-icon {
+  @apply bg-green-500 dark:bg-green-800;
+}
+
+.achievement-name {
+  @apply truncate;
+}
+
+.no-achievements {
+  @apply text-xs text-gray-500 dark:text-gray-400 text-center italic;
+}

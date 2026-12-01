@@ -1,0 +1,41 @@
+@reference "tailwindcss";
+
+.champion-checklist {
+  @apply flex flex-col gap-6 w-full max-w-6xl;
+}
+
+.save-load-buttons {
+  @apply flex items-center gap-3 ml-auto;
+}
+
+.save-load-button {
+  @apply flex items-center gap-0 rounded-md bg-gray-100 dark:bg-gray-800 px-3 py-3 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer;
+}
+
+.filter-row {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+.reroll-button {
+  @apply flex items-center gap-0 rounded-md bg-gray-100 dark:bg-gray-800 pl-2 pr-1 py-1 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer;
+}
+
+.reroll-icon {
+  @apply size-9 object-contain;
+}
+
+.role-filters {
+  @apply flex items-center gap-0 self-start;
+}
+
+.role-filter-button {
+  @apply flex items-center justify-center rounded-none first:rounded-l-md last:rounded-r-md bg-gray-100 dark:bg-gray-800 p-2 opacity-100 hover:opacity-100 hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer;
+}
+
+.role-filter-button-active {
+  @apply opacity-100 inset-ring-2 inset-ring-yellow-500 bg-gray-200 dark:bg-gray-700;
+}
+
+.champion-grid {
+  @apply grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2;
+}

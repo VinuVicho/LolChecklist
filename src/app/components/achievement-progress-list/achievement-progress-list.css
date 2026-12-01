@@ -1,0 +1,37 @@
+@reference "tailwindcss";
+
+.achievement-progress-list {
+  @apply flex flex-col gap-2 w-full rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 p-3;
+}
+
+.achievement-progress-row {
+  @apply grid grid-cols-[8rem_1fr_3rem] items-center gap-3;
+}
+
+.achievement-label {
+  @apply flex items-center gap-2 min-w-0;
+}
+
+.achievement-icon {
+  @apply text-lg shrink-0;
+}
+
+.achievement-name {
+  @apply text-sm font-medium text-gray-700 dark:text-gray-200 truncate;
+}
+
+.progress-track {
+  @apply h-5 w-full rounded bg-gray-200 dark:bg-gray-700 overflow-hidden;
+}
+
+.progress-fill {
+  @apply h-full rounded bg-emerald-500 transition-[width] duration-300;
+}
+
+.progress-count {
+  @apply text-xs text-right text-gray-500 dark:text-gray-400 tabular-nums;
+}
+
+.no-achievements {
+  @apply text-sm text-gray-500 dark:text-gray-400 italic;
+}

@@ -1,0 +1,39 @@
+<div class="champion-card" [class.all-completed]="allAchievementsChecked()">
+  <!-- Champion Image -->
+  <div class="champion-image-container" (click)="onChampionImageClick()">
+    <img
+      [src]="championImageUrl()"
+      [alt]="championName() + ' portrait'"
+      class="champion-image"
+    />
+  </div>
+
+  <!-- Champion Name -->
+  <h3 class="champion-name">{{ championName() }}</h3>
+
+  <!-- Achievement Checkboxes -->
+  <div class="achievements-container">
+    @for (achievement of achievements(); track achievement.id) {
+      <div class="achievement-item">
+        <input
+          type="checkbox"
+          [id]="'achievement-' + championId() + '-' + achievement.id"
+          [checked]="isAchievementChecked(achievement.id)"
+          (change)="onAchievementToggle(achievement.id)"
+          class="achievement-checkbox"
+        />
+        <label
+          [for]="'achievement-' + championId() + '-' + achievement.id"
+          class="achievement-label"
+          [title]="achievement.name"
+        >
+          <span class="achievement-icon">{{ achievement.icon }}</span>
+        </label>
+      </div>
+    }
+
+    @if (achievements().length === 0) {
+      <p class="no-achievements">No achievements selected</p>
+    }
+  </div>
+</div>
