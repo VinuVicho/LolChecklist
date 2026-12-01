@@ -26,7 +26,7 @@ export const CHAMPION_NAMES_BY_ROLE: Record<Role, readonly string[]> = {
   top: [
     'Aatrox', 'Akali', 'Ambessa', 'Aurora', 'Camille', "Cho'Gath", 'Darius', 'Dr. Mundo', 'Fiora',
     'Gangplank', 'Garen', 'Gnar', 'Gragas', 'Gwen', 'Heimerdinger', 'Illaoi', 'Irelia', 'Jax', 'Jayce',
-    "K'Sante", 'Karma', 'Kayle', 'Kennen', 'Kled', 'Kled & Skaarl', 'Malphite', 'Maokai', 'Mega Gnar',
+    "K'Sante", 'Karma', 'Kayle', 'Kennen', 'Kled', 'Malphite', 'Maokai',
     'Mordekaiser', 'Nasus', 'Olaf', 'Ornn', 'Pantheon', 'Poppy', 'Quinn', 'Renekton', 'Rengar', 'Riven',
     'Rumble', 'Sett', 'Shen', 'Singed', 'Sion', 'Skarner', 'Smolder', 'Sylas', 'Tahm Kench', 'Teemo',
     'Trundle', 'Tryndamere', 'Twisted Fate', 'Udyr', 'Urgot', 'Vayne', 'Vladimir', 'Volibear', 'Warwick',
