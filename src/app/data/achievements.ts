@@ -33,7 +33,7 @@ export const DEFAULT_ACHIEVEMENTS: Achievement[] = [
     id: 4,
     name: 'ARAM Earn S-',
     icon: '🏆',
-    iconUrl: 'https://wiki.leagueoflegends.com/en-us/images/Arena_Vote_phase.png'
+    iconUrl: 'https://wiki.leagueoflegends.com/en-us/images/Reward_icon.png'
   },
   {
     id: 5,

@@ -1,6 +1,7 @@
 import { Component, input, output, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DEFAULT_ACHIEVEMENTS } from '../../data/achievements';
+import { getCompletedEasterEggIcon, getEasterEggIcons } from '../../data/easter-eggs';
 import { Achievement } from '../../models/achievement';
 
 /**
@@ -54,9 +55,17 @@ export class ChampionCard {
    */
   protected readonly achievements = computed<Achievement[]>(() => {
     const selectedIds = this.selectedAchievementIds();
-    return DEFAULT_ACHIEVEMENTS.filter(achievement =>
+    const eggIcons = getEasterEggIcons(this.championName());
+    const selected = DEFAULT_ACHIEVEMENTS.filter(achievement =>
       selectedIds.includes(achievement.id)
     );
+    if (!eggIcons) {
+      return selected;
+    }
+    return selected.map(achievement => {
+      const eggIconUrl = eggIcons.get(achievement.id);
+      return eggIconUrl ? { ...achievement, iconUrl: eggIconUrl } : achievement;
+    });
   });
 
   /**
@@ -67,6 +76,20 @@ export class ChampionCard {
     const completedIds = this.completedAchievementIds();
     return achievements.length > 0 &&
            achievements.every(achievement => completedIds.includes(achievement.id));
+  });
+
+  /**
+   * Portrait URL to display: the completion easter egg image if the card is completed
+   * and the champion has one, otherwise the regular champion image
+   */
+  protected readonly displayImageUrl = computed<string>(() => {
+    if (this.allAchievementsChecked()) {
+      const eggUrl = getCompletedEasterEggIcon(this.championName());
+      if (eggUrl) {
+        return eggUrl;
+      }
+    }
+    return this.championImageUrl();
   });
 
   /**
