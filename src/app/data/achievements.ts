@@ -50,6 +50,16 @@ export const DEFAULT_ACHIEVEMENTS: Achievement[] = [
 export const SIMPLE_ACHIEVEMENT_ID = 0;
 
 /**
+ * Custom (user-created) achievement IDs start here, leaving room for new built-in ones
+ */
+export const CUSTOM_ACHIEVEMENT_ID_START = 100;
+
+/**
+ * Maximum length of a custom achievement's name
+ */
+export const MAX_ACHIEVEMENT_NAME_LENGTH = 30;
+
+/**
  * ID of the preset whose achievements are picked by the user
  */
 export const CUSTOM_PRESET_ID = 'custom';

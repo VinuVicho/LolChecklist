@@ -24,11 +24,16 @@
         </button>
         <input #fileInput type="file" accept="application/json" hidden (change)="loadFromFile($event)" />
       </div>
+
+      <button type="button" class="settings-button" title="Settings" (click)="openSettings()">
+        <span aria-hidden="true">⚙️</span>
+        Settings
+      </button>
     </div>
 
     @if (isCustomPreset()) {
       <div class="custom-picker" role="group" [attr.aria-label]="'Pick up to ' + maxSelectedAchievements + ' achievements'">
-        @for (achievement of customPickableAchievements; track achievement.id) {
+        @for (achievement of customPickableAchievements(); track achievement.id) {
           <button
             type="button"
             class="custom-chip"
@@ -97,7 +102,7 @@
         [championId]="champion.id"
         [championName]="champion.name"
         [championImageUrl]="champion.imageUrl"
-        [selectedAchievementIds]="selectedAchievementIds()"
+        [selectedAchievements]="selectedAchievements()"
         [completedAchievementIds]="completedAchievementIdsFor(champion.id)"
         (achievementToggled)="toggleAchievement(champion.id, $event)"
         (allAchievementsToggled)="toggleAllAchievements(champion.id)"
@@ -105,3 +110,15 @@
     }
   </div>
 </section>
+
+@if (settingsOpen()) {
+  <app-achievement-settings
+    [builtInAchievements]="builtInPickableAchievements"
+    [customAchievements]="customAchievements()"
+    (closed)="closeSettings()"
+    (progressReset)="resetAchievementProgress($event)"
+    (achievementCreated)="createCustomAchievement($event)"
+    (achievementUpdated)="updateCustomAchievement($event)"
+    (achievementDeleted)="deleteCustomAchievement($event)"
+  />
+}

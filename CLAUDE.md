@@ -21,13 +21,17 @@ LolChecklist/
 │   │   ├── components/
 │   │   │   ├── champion-checklist/       # Main feature: filtering, progress, save/load, orchestrates state
 │   │   │   ├── champion-card/            # Single champion image + achievement checkboxes
-│   │   │   └── achievement-progress-list/# Progress bars for each tracked achievement
+│   │   │   ├── achievement-progress-list/# Progress bars for each tracked achievement
+│   │   │   └── achievement-settings/     # Settings popup (<dialog>): reset progress, create/edit/delete custom achievements
 │   │   ├── data/
-│   │   │   ├── achievements.ts           # DEFAULT_ACHIEVEMENTS (static list of 3 achievements)
+│   │   │   ├── achievements.ts           # DEFAULT_ACHIEVEMENTS (static list), presets, custom-achievement ID/name constants
+│   │   │   ├── easter-eggs.ts            # Per-champion icon overrides
 │   │   │   └── champion-roles.ts         # Hardcoded champion-name-to-role mapping for role filters
 │   │   ├── models/
 │   │   │   ├── champion.ts               # Champion + Data Dragon response types
-│   │   │   └── achievement.ts            # Achievement + GameMode types
+│   │   │   └── achievement.ts            # Achievement, NewAchievement, preset + easter egg types
+│   │   ├── utils/
+│   │   │   └── achievement-validation.ts # Icon/URL validation + sanitizing untrusted custom achievements
 │   │   └── services/
 │   │       └── data-dragon.ts            # HTTP calls to Riot's Data Dragon CDN
 │   ├── main.ts                 # Application entry point
@@ -44,9 +48,10 @@ LolChecklist/
 ### Key behaviors to know about
 - **Data source**: Champion list + images come live from `ddragon.leagueoflegends.com` (no API key needed, no backend).
 - **Persistence**: Completion state is a `Record<achievementId, championId[]>` saved to `localStorage` under `lolChecklist.completedChampionIdsByAchievement`, and kept in sync via an `effect()`.
-- **Save/Load file**: Users can export/import that same JSON via file download/upload (`saveToFile` / `loadFromFile` in [champion-checklist.ts](src/app/components/champion-checklist/champion-checklist.ts)).
+- **Custom achievements**: Created in the Settings popup (icon = one grapheme/emoji and name required, `iconUrl` optional http(s)). IDs start at `CUSTOM_ACHIEVEMENT_ID_START` (1000) so they never collide with built-in ones. Definitions are saved to `localStorage` under `lolChecklist.customAchievements`; they show up in the Custom List picker (not auto-selected). Deleting one also removes its progress and its custom-list pick. "Reset progress" (any achievement except Simple) deletes that achievement's entry from the completion record. Reset and delete both ask for inline confirmation.
+- **Save/Load file**: Users can export/import via file download/upload (`saveToFile` / `loadFromFile` in [champion-checklist.ts](src/app/components/champion-checklist/champion-checklist.ts)). Format: `{ "completed": <the completion record>, "customAchievements": [...] }`. Legacy files (a bare completion record, no `completed` key) still load and are treated as having no custom achievements. Loading replaces both the progress and the custom achievements; all file/localStorage input goes through `sanitizeCustomAchievements`.
 - **Role filters & reroll**: Role-to-champion mapping is a hardcoded static list (not from Data Dragon); "Reroll" shuffles display order client-side only (not persisted).
-- **State ownership**: `ChampionChecklist` owns all state; `ChampionCard` and `AchievementProgressList` are presentational (inputs/outputs only).
+- **State ownership**: `ChampionChecklist` owns all state; `ChampionCard`, `AchievementProgressList` and `AchievementSettings` are presentational (inputs/outputs only). `ChampionCard` receives full `Achievement` objects (not IDs) so custom achievements render without a static lookup.
 
 ---
 
@@ -283,5 +288,6 @@ export class ExampleCard {
   - Achievement tracking per champion with localStorage persistence
   - Role filtering (Top/Jungle/Mid/Bottom/Support/Unsorted)
   - Reroll (shuffle) of champion display order
-  - Export/import progress as JSON
+  - Export/import progress as JSON (including custom achievements)
+  - Settings popup: reset progress per achievement, create/edit/delete custom achievements
 - **Next Steps**: TBD — check with the user for current priorities

@@ -25,6 +25,11 @@ export interface Achievement {
 }
 
 /**
+ * Fields the user fills in to create a custom achievement; the ID is assigned on creation
+ */
+export type NewAchievement = Omit<Achievement, 'id'>;
+
+/**
  * Easter egg: replaces one achievement's icon on one specific champion's card
  */
 export interface EasterEgg {

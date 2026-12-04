@@ -1,0 +1,157 @@
+<dialog
+  #dialog
+  class="settings-dialog"
+  aria-labelledby="settings-title"
+  (close)="closed.emit()"
+  (mousedown)="onDialogMouseDown($event)"
+  (click)="onDialogClick($event)"
+>
+  <div class="settings-panel">
+    <header class="settings-header">
+      <h2 id="settings-title" class="settings-title">Settings</h2>
+      <button type="button" class="icon-button" title="Close" aria-label="Close settings" (click)="close()">✕</button>
+    </header>
+
+    <section class="settings-section">
+      <div class="settings-section-header">
+        <h3 class="settings-section-title">Achievements</h3>
+        @if (!editorOpen()) {
+          <button type="button" class="action-button" (click)="openCreate()">＋ New achievement</button>
+        }
+      </div>
+
+      @if (editorOpen()) {
+        <form class="editor" novalidate (submit)="submitEditor($event)">
+          <h4 class="editor-title">{{ editingId() === null ? 'New achievement' : 'Edit achievement' }}</h4>
+
+          <label class="editor-field">
+            <span class="editor-label">Icon <span class="editor-optional">(one character, e.g. an emoji)</span></span>
+            <input
+              type="text"
+              class="editor-input editor-input-icon"
+              autocomplete="off"
+              required
+              [value]="draftIcon()"
+              (input)="draftIcon.set(valueOf($event))"
+            />
+            @if (iconError(); as error) {
+              <span class="editor-error">{{ error }}</span>
+            }
+          </label>
+
+          <label class="editor-field">
+            <span class="editor-label">Name</span>
+            <input
+              type="text"
+              class="editor-input"
+              autocomplete="off"
+              required
+              [attr.maxlength]="maxNameLength"
+              [value]="draftName()"
+              (input)="draftName.set(valueOf($event))"
+            />
+          </label>
+
+          <label class="editor-field">
+            <span class="editor-label">Image URL <span class="editor-optional">(optional, replaces the icon)</span></span>
+            <input
+              type="url"
+              class="editor-input"
+              autocomplete="off"
+              placeholder="https://..."
+              [value]="draftIconUrl()"
+              (input)="draftIconUrl.set(valueOf($event))"
+            />
+            @if (iconUrlError(); as error) {
+              <span class="editor-error">{{ error }}</span>
+            }
+          </label>
+
+          <div class="editor-buttons">
+            <button type="submit" class="action-button action-button-primary" [disabled]="!canSave()">
+              {{ editingId() === null ? 'Add' : 'Save' }}
+            </button>
+            <button type="button" class="action-button" (click)="closeEditor()">Cancel</button>
+          </div>
+        </form>
+      }
+
+      <ul class="achievement-list">
+        @for (row of rows(); track row.achievement.id) {
+          @let achievement = row.achievement;
+          @let pending = pendingAction();
+          <li class="achievement-row">
+            <span class="achievement-info">
+              @if (achievement.iconUrl) {
+                <img class="achievement-icon-img" [src]="achievement.iconUrl" alt="" />
+              } @else {
+                <span class="achievement-icon">{{ achievement.icon }}</span>
+              }
+              <span class="achievement-name">{{ achievement.name }}</span>
+            </span>
+
+            @if (pending !== null && pending.achievementId === achievement.id) {
+              <span class="confirm" role="alert">
+                <span class="confirm-text">
+                  {{ pending.kind === 'delete' ? 'Delete it and erase its progress?' : 'Reset all its progress?' }}
+                </span>
+                <button type="button" class="action-button action-button-danger" (click)="confirmAction()">Yes</button>
+                <button type="button" class="action-button" (click)="cancelAction()">Cancel</button>
+              </span>
+            } @else {
+              <span class="achievement-actions">
+                @if (row.custom) {
+                  <button
+                    type="button"
+                    class="icon-button"
+                    title="Edit achievement"
+                    [attr.aria-label]="'Edit ' + achievement.name"
+                    (click)="openEdit(achievement)"
+                  >
+                    <img
+                      class="icon-button-img"
+                      src="https://wiki.leagueoflegends.com/en-us/images/Targeting_forgiveness.svg"
+                      alt=""
+                    />
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="icon-button"
+                  title="Reset progress"
+                  [attr.aria-label]="'Reset progress for ' + achievement.name"
+                  (click)="requestAction('reset', achievement.id)"
+                >
+                  <img
+                    class="icon-button-img"
+                    src="https://wiki.leagueoflegends.com/en-us/images/Lockout_icon.png"
+                    alt=""
+                  />
+                </button>
+                @if (row.custom) {
+                  <button
+                    type="button"
+                    class="icon-button"
+                    title="Delete achievement"
+                    [attr.aria-label]="'Delete ' + achievement.name"
+                    (click)="requestAction('delete', achievement.id)"
+                  >
+                    <img
+                      class="icon-button-img"
+                      src="https://wiki.leagueoflegends.com/en-us/images/Suppression_icon.png"
+                      alt=""
+                    />
+                  </button>
+                }
+              </span>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (customAchievements().length === 0) {
+        <p class="settings-hint">No custom achievements yet. Create one, then pick it in the "Custom List" preset.</p>
+      }
+    </section>
+  </div>
+</dialog>

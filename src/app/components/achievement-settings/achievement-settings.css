@@ -1,0 +1,129 @@
+@reference "tailwindcss";
+
+.settings-dialog {
+  @apply m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg bg-white dark:bg-gray-800 p-0 text-gray-900 dark:text-white shadow-xl;
+}
+
+.settings-dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.6);
+}
+
+.settings-panel {
+  @apply flex flex-col gap-4 p-5;
+}
+
+.settings-header {
+  @apply flex items-center justify-between;
+}
+
+.settings-title {
+  @apply text-xl font-bold;
+}
+
+.settings-section {
+  @apply flex flex-col gap-3;
+}
+
+.settings-section-header {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+.settings-section-title {
+  @apply text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400;
+}
+
+.settings-hint {
+  @apply text-sm italic text-gray-500 dark:text-gray-400;
+}
+
+.achievement-list {
+  @apply flex flex-col gap-1;
+}
+
+.achievement-row {
+  @apply flex flex-wrap items-center justify-between gap-2 rounded-md bg-gray-100 dark:bg-gray-900 px-3 py-2;
+}
+
+.achievement-info {
+  @apply flex min-w-0 items-center gap-2;
+}
+
+.achievement-icon {
+  @apply flex size-[30px] shrink-0 items-center justify-center text-lg;
+}
+
+.achievement-icon-img {
+  @apply size-[30px] shrink-0 object-contain;
+}
+
+.achievement-name {
+  @apply truncate text-sm font-medium;
+}
+
+.achievement-actions {
+  @apply flex items-center gap-1;
+}
+
+.icon-button {
+  @apply flex items-center justify-center rounded-md p-1 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer;
+}
+
+.icon-button-img {
+  @apply size-7 object-contain;
+}
+
+.confirm {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.confirm-text {
+  @apply text-sm text-gray-700 dark:text-gray-200;
+}
+
+.action-button {
+  @apply rounded-md bg-gray-200 dark:bg-gray-700 px-3 py-1.5 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-300 dark:hover:bg-gray-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
+}
+
+.action-button-primary {
+  @apply bg-yellow-500 text-gray-900 hover:bg-yellow-400 dark:bg-yellow-500 dark:text-gray-900 dark:hover:bg-yellow-400;
+}
+
+.action-button-danger {
+  @apply bg-red-600 text-white hover:bg-red-500 dark:bg-red-600 dark:hover:bg-red-500;
+}
+
+.editor {
+  @apply flex flex-col gap-3 rounded-md border border-gray-300 dark:border-gray-600 p-3;
+}
+
+.editor-title {
+  @apply text-sm font-semibold;
+}
+
+.editor-field {
+  @apply flex flex-col gap-1;
+}
+
+.editor-label {
+  @apply text-sm font-medium;
+}
+
+.editor-optional {
+  @apply font-normal text-gray-500 dark:text-gray-400;
+}
+
+.editor-input {
+  @apply rounded-md border border-gray-400 dark:border-gray-600 bg-transparent px-3 py-2 text-sm focus:border-yellow-500 focus:outline-none;
+}
+
+.editor-input-icon {
+  @apply w-24 text-center text-lg;
+}
+
+.editor-error {
+  @apply text-xs text-red-500;
+}
+
+.editor-buttons {
+  @apply flex gap-2;
+}

@@ -1,6 +1,5 @@
 import { Component, input, output, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DEFAULT_ACHIEVEMENTS } from '../../data/achievements';
 import { getCompletedEasterEggIcon, getEasterEggIcons } from '../../data/easter-eggs';
 import { Achievement } from '../../models/achievement';
 
@@ -31,9 +30,9 @@ export class ChampionCard {
   readonly championImageUrl = input<string>('https://via.placeholder.com/150');
 
   /**
-   * Array of achievement IDs that are currently selected (tracked) for all champions
+   * Achievements that are currently selected (tracked) for all champions
    */
-  readonly selectedAchievementIds = input<number[]>([]);
+  readonly selectedAchievements = input<Achievement[]>([]);
 
   /**
    * Array of achievement IDs that are completed for this specific champion
@@ -51,14 +50,11 @@ export class ChampionCard {
   readonly allAchievementsToggled = output<void>();
 
   /**
-   * Computed property that loads full achievement data based on selected IDs
+   * Selected achievements with this champion's easter egg icons applied
    */
   protected readonly achievements = computed<Achievement[]>(() => {
-    const selectedIds = this.selectedAchievementIds();
+    const selected = this.selectedAchievements();
     const eggIcons = getEasterEggIcons(this.championName());
-    const selected = DEFAULT_ACHIEVEMENTS.filter(achievement =>
-      selectedIds.includes(achievement.id)
-    );
     if (!eggIcons) {
       return selected;
     }

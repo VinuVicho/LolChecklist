@@ -4,25 +4,29 @@ import { map } from 'rxjs';
 import { DataDragon } from '../../services/data-dragon';
 import { ChampionCard } from '../champion-card/champion-card';
 import { AchievementProgressList, AchievementProgress } from '../achievement-progress-list/achievement-progress-list';
+import { AchievementSettings } from '../achievement-settings/achievement-settings';
 import {
   ACHIEVEMENT_PRESETS,
+  CUSTOM_ACHIEVEMENT_ID_START,
   CUSTOM_PRESET_ID,
   DEFAULT_ACHIEVEMENTS,
   MAX_SELECTED_ACHIEVEMENTS,
   SIMPLE_ACHIEVEMENT_ID
 } from '../../data/achievements';
-import { Achievement } from '../../models/achievement';
+import { Achievement, NewAchievement } from '../../models/achievement';
 import {
   CHAMPION_NAMES_BY_ROLE,
   ROLE_FILTER_OPTIONS,
   RoleFilter,
   RoleFilterOption
 } from '../../data/champion-roles';
+import { sanitizeCustomAchievements } from '../../utils/achievement-validation';
 
 const DDRAGON_BASE_URL = 'https://ddragon.leagueoflegends.com';
 const STORAGE_KEY = 'lolChecklist.completedChampionIdsByAchievement';
 const PRESET_STORAGE_KEY = 'lolChecklist.selectedPresetId';
 const CUSTOM_ACHIEVEMENTS_STORAGE_KEY = 'lolChecklist.customAchievementIds';
+const CUSTOM_ACHIEVEMENT_DEFINITIONS_STORAGE_KEY = 'lolChecklist.customAchievements';
 
 /**
  * View model combining Data Dragon champion data with a ready-to-use image URL
@@ -34,9 +38,40 @@ interface ChampionView {
 }
 
 /**
- * Compact save format: achievement ID -> IDs of champions that completed it
+ * Completion record: achievement ID -> IDs of champions that completed it
  */
 type CompletedChampionIdsByAchievement = Record<number, number[]>;
+
+/**
+ * Save file format: the completion record plus the user's custom achievement definitions.
+ * Files written before custom achievements existed are just the bare completion record.
+ */
+interface SaveFile {
+  completed: CompletedChampionIdsByAchievement;
+  customAchievements: Achievement[];
+}
+
+/**
+ * Reads a loaded save file, accepting both the current format and the legacy
+ * bare completion record. Returns null when the data isn't a JSON object.
+ */
+const parseSaveFile = (parsed: unknown): SaveFile | null => {
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return null;
+  }
+  const record = parsed as Record<string, unknown>;
+  const completed = record['completed'];
+  if (completed === undefined) {
+    return { completed: parsed as CompletedChampionIdsByAchievement, customAchievements: [] };
+  }
+  if (typeof completed !== 'object' || completed === null || Array.isArray(completed)) {
+    return null;
+  }
+  return {
+    completed: completed as CompletedChampionIdsByAchievement,
+    customAchievements: sanitizeCustomAchievements(record['customAchievements'])
+  };
+};
 
 const loadFromStorage = (): CompletedChampionIdsByAchievement => {
   const raw = localStorage.getItem(STORAGE_KEY);
@@ -51,9 +86,9 @@ const loadFromStorage = (): CompletedChampionIdsByAchievement => {
 };
 
 /**
- * Achievements the user may add to the custom list (everything except Simple)
+ * Built-in achievements the user may add to the custom list (everything except Simple)
  */
-const CUSTOM_PICKABLE_ACHIEVEMENTS: Achievement[] = DEFAULT_ACHIEVEMENTS.filter(
+const BUILT_IN_PICKABLE_ACHIEVEMENTS: Achievement[] = DEFAULT_ACHIEVEMENTS.filter(
   achievement => achievement.id !== SIMPLE_ACHIEVEMENT_ID
 );
 
@@ -64,7 +99,19 @@ const loadPresetIdFromStorage = (): string => {
     : ACHIEVEMENT_PRESETS[0].id;
 };
 
-const loadCustomAchievementIdsFromStorage = (): number[] => {
+const loadCustomAchievementDefinitionsFromStorage = (): Achievement[] => {
+  const raw = localStorage.getItem(CUSTOM_ACHIEVEMENT_DEFINITIONS_STORAGE_KEY);
+  if (!raw) {
+    return [];
+  }
+  try {
+    return sanitizeCustomAchievements(JSON.parse(raw));
+  } catch {
+    return [];
+  }
+};
+
+const loadCustomAchievementIdsFromStorage = (knownIds: ReadonlySet<number>): number[] => {
   const raw = localStorage.getItem(CUSTOM_ACHIEVEMENTS_STORAGE_KEY);
   if (!raw) {
     return [];
@@ -74,7 +121,6 @@ const loadCustomAchievementIdsFromStorage = (): number[] => {
     if (!Array.isArray(parsed)) {
       return [];
     }
-    const knownIds = new Set(CUSTOM_PICKABLE_ACHIEVEMENTS.map(achievement => achievement.id));
     return parsed
       .filter((id): id is number => typeof id === 'number' && knownIds.has(id))
       .slice(0, MAX_SELECTED_ACHIEVEMENTS);
@@ -89,7 +135,7 @@ const loadCustomAchievementIdsFromStorage = (): number[] => {
  */
 @Component({
   selector: 'app-champion-checklist',
-  imports: [ChampionCard, AchievementProgressList],
+  imports: [ChampionCard, AchievementProgressList, AchievementSettings],
   templateUrl: './champion-checklist.html',
   styleUrl: './champion-checklist.css'
 })
@@ -102,9 +148,32 @@ export class ChampionChecklist {
   protected readonly presets = ACHIEVEMENT_PRESETS;
 
   /**
-   * Achievements offered by the custom list picker (all except Simple)
+   * Built-in achievements except Simple, shown in the settings popup and the custom list picker
    */
-  protected readonly customPickableAchievements = CUSTOM_PICKABLE_ACHIEVEMENTS;
+  protected readonly builtInPickableAchievements = BUILT_IN_PICKABLE_ACHIEVEMENTS;
+
+  /**
+   * Achievements created by the user. Persisted to localStorage and included in save files.
+   */
+  protected readonly customAchievements = signal<Achievement[]>(
+    loadCustomAchievementDefinitionsFromStorage()
+  );
+
+  /**
+   * Achievements offered by the custom list picker (all except Simple): built-in, then custom
+   */
+  protected readonly customPickableAchievements = computed<Achievement[]>(() => [
+    ...BUILT_IN_PICKABLE_ACHIEVEMENTS,
+    ...this.customAchievements()
+  ]);
+
+  /**
+   * Every achievement that can be looked up by ID, including Simple
+   */
+  private readonly allAchievements = computed<Achievement[]>(() => [
+    ...DEFAULT_ACHIEVEMENTS,
+    ...this.customAchievements()
+  ]);
 
   protected readonly maxSelectedAchievements = MAX_SELECTED_ACHIEVEMENTS;
 
@@ -121,10 +190,19 @@ export class ChampionChecklist {
   );
 
   /**
+   * Whether the settings popup is open
+   */
+  protected readonly settingsOpen = signal<boolean>(false);
+
+  /**
    * Achievements picked by the user for the custom list preset (up to 3).
    * Persisted to localStorage.
    */
-  protected readonly customAchievementIds = signal<number[]>(loadCustomAchievementIdsFromStorage());
+  protected readonly customAchievementIds = signal<number[]>(
+    loadCustomAchievementIdsFromStorage(
+      new Set(this.customPickableAchievements().map(achievement => achievement.id))
+    )
+  );
 
   /**
    * IDs of the achievements tracked across all champions (up to 3), derived
@@ -142,7 +220,7 @@ export class ChampionChecklist {
    * Full achievement data for the currently selected achievement IDs
    */
   protected readonly selectedAchievements = computed<Achievement[]>(() =>
-    DEFAULT_ACHIEVEMENTS.filter(achievement =>
+    this.allAchievements().filter(achievement =>
       this.selectedAchievementIds().includes(achievement.id)
     )
   );
@@ -288,6 +366,67 @@ export class ChampionChecklist {
     effect(() => {
       localStorage.setItem(CUSTOM_ACHIEVEMENTS_STORAGE_KEY, JSON.stringify(this.customAchievementIds()));
     });
+    effect(() => {
+      localStorage.setItem(
+        CUSTOM_ACHIEVEMENT_DEFINITIONS_STORAGE_KEY,
+        JSON.stringify(this.customAchievements())
+      );
+    });
+  }
+
+  /**
+   * Open the settings popup
+   */
+  protected openSettings(): void {
+    this.settingsOpen.set(true);
+  }
+
+  /**
+   * Close the settings popup
+   */
+  protected closeSettings(): void {
+    this.settingsOpen.set(false);
+  }
+
+  /**
+   * Forget which champions completed the given achievement
+   */
+  protected resetAchievementProgress(achievementId: number): void {
+    this.completedChampionIdsByAchievement.update(byAchievement => {
+      const updated = { ...byAchievement };
+      delete updated[achievementId];
+      return updated;
+    });
+  }
+
+  /**
+   * Add a new custom achievement under a fresh ID. It becomes selectable in the
+   * custom list but is not selected automatically.
+   */
+  protected createCustomAchievement(fields: NewAchievement): void {
+    const id = Math.max(
+      CUSTOM_ACHIEVEMENT_ID_START - 1,
+      ...this.customAchievements().map(achievement => achievement.id)
+    ) + 1;
+    this.customAchievements.update(current => [...current, { ...fields, id }]);
+  }
+
+  /**
+   * Replace an existing custom achievement's name and icons, keeping its ID and progress
+   */
+  protected updateCustomAchievement(updated: Achievement): void {
+    this.customAchievements.update(current =>
+      current.map(achievement => (achievement.id === updated.id ? updated : achievement))
+    );
+  }
+
+  /**
+   * Delete a custom achievement along with its progress and its place in the custom list
+   */
+  protected deleteCustomAchievement(achievementId: number): void {
+    this.customAchievements.update(current => current.filter(achievement => achievement.id !== achievementId));
+    this.customAchievementIds.update(current => current.filter(id => id !== achievementId));
+    this.resetAchievementProgress(achievementId);
   }
 
   /**
@@ -380,10 +519,14 @@ export class ChampionChecklist {
   }
 
   /**
-   * Download the current completion state as a compact JSON file
+   * Download the current completion state and custom achievements as a JSON file
    */
   protected saveToFile(): void {
-    const json = JSON.stringify(this.completedChampionIdsByAchievement());
+    const saveFile: SaveFile = {
+      completed: this.completedChampionIdsByAchievement(),
+      customAchievements: this.customAchievements()
+    };
+    const json = JSON.stringify(saveFile);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -394,7 +537,8 @@ export class ChampionChecklist {
   }
 
   /**
-   * Load completion state from a user-selected JSON file
+   * Load completion state and custom achievements from a user-selected JSON file.
+   * The file replaces both; older files without custom achievements clear them.
    */
   protected loadFromFile(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -407,8 +551,16 @@ export class ChampionChecklist {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(reader.result as string) as CompletedChampionIdsByAchievement;
-        this.completedChampionIdsByAchievement.set(parsed);
+        const saveFile = parseSaveFile(JSON.parse(reader.result as string));
+        if (saveFile === null) {
+          console.error('Selected file is not a valid checklist JSON file');
+          return;
+        }
+        this.customAchievements.set(saveFile.customAchievements);
+        this.completedChampionIdsByAchievement.set(saveFile.completed);
+        // Drop picks for custom achievements the file doesn't define
+        const knownIds = new Set(this.customPickableAchievements().map(achievement => achievement.id));
+        this.customAchievementIds.update(current => current.filter(id => knownIds.has(id)));
       } catch {
         console.error('Selected file is not a valid checklist JSON file');
       }

@@ -60,6 +60,10 @@
   @apply rounded-r-md;
 }
 
+.settings-button {
+  @apply flex items-center gap-2 rounded-md bg-gray-100 dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer;
+}
+
 .filter-row {
   @apply flex flex-wrap items-center gap-3;
 }
