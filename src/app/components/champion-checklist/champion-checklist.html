@@ -80,6 +80,15 @@
         height="28"
       />
     </button>
+
+    <input
+      type="search"
+      class="min-w-48 flex-1 rounded-md border border-gray-600 bg-transparent px-3 py-2 text-sm focus:border-gray-400 focus:outline-none"
+      placeholder="Search champion by name"
+      aria-label="Search champion by name"
+      [value]="searchQuery()"
+      (input)="onSearchInput($event)"
+    />
   </div>
 
   <div class="champion-grid">

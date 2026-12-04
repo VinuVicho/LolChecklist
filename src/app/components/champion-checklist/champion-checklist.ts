@@ -205,6 +205,12 @@ export class ChampionChecklist {
   protected readonly selectedRole = signal<RoleFilter | null>(null);
 
   /**
+   * Text typed in the search field; narrows the displayed cards by champion name
+   * (does not affect the progress bars)
+   */
+  protected readonly searchQuery = signal<string>('');
+
+  /**
    * Champions with no role in any of the 5 positions
    */
   private readonly unsortedChampionNames = computed<Set<string>>(() => {
@@ -258,7 +264,10 @@ export class ChampionChecklist {
       return achievementIds.length > 0 && achievementIds.every(id => completedIds.includes(id));
     };
     const shuffleRanks = this.shuffleRanks();
-    const filtered = this.filteredChampions();
+    const query = this.searchQuery().trim().toLowerCase();
+    const filtered = query === ''
+      ? this.filteredChampions()
+      : this.filteredChampions().filter(champion => champion.name.toLowerCase().includes(query));
     const champions = shuffleRanks === null
       ? filtered
       : [...filtered].sort((a, b) => (shuffleRanks[a.id] ?? 0) - (shuffleRanks[b.id] ?? 0));
@@ -306,6 +315,13 @@ export class ChampionChecklist {
    */
   protected toggleRole(role: RoleFilter): void {
     this.selectedRole.update(current => (current === role ? null : role));
+  }
+
+  /**
+   * Update the search query from the search input
+   */
+  protected onSearchInput(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value);
   }
 
   /**
