@@ -26,8 +26,8 @@
       </div>
 
       <button type="button" class="settings-button" title="Settings" (click)="openSettings()">
-        <span aria-hidden="true">⚙️</span>
         Settings
+        <img class="settings-icon" src="https://wiki.leagueoflegends.com/en-us/images/thumb/Custom_Game_icon.png/88px-Custom_Game_icon.png" alt="" width="20" height="20" />
       </button>
     </div>
 
@@ -94,6 +94,29 @@
       [value]="searchQuery()"
       (input)="onSearchInput($event)"
     />
+
+    <div class="history-buttons" role="group" aria-label="Undo or redo the last change">
+      <button
+        type="button"
+        class="history-button history-button-first"
+        title="Undo (Ctrl+Z)"
+        aria-keyshortcuts="Control+Z"
+        [disabled]="!canUndo()"
+        (click)="undo()"
+      >
+        Undo
+      </button>
+      <button
+        type="button"
+        class="history-button history-button-last"
+        title="Redo (Ctrl+Shift+Z)"
+        aria-keyshortcuts="Control+Shift+Z"
+        [disabled]="!canRedo()"
+        (click)="redo()"
+      >
+        Redo
+      </button>
+    </div>
   </div>
 
   <div class="champion-grid">
@@ -110,6 +133,12 @@
     }
   </div>
 </section>
+
+<div class="toast-region" role="status" aria-live="polite">
+  @if (toastMessage(); as message) {
+    <div class="toast">{{ message }}</div>
+  }
+</div>
 
 @if (settingsOpen()) {
   <app-achievement-settings

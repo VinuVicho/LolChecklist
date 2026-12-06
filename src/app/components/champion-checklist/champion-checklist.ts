@@ -1,6 +1,6 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { fromEvent, map } from 'rxjs';
 import { DataDragon } from '../../services/data-dragon';
 import { ChampionCard } from '../champion-card/champion-card';
 import { AchievementProgressList, AchievementProgress } from '../achievement-progress-list/achievement-progress-list';
@@ -41,6 +41,45 @@ interface ChampionView {
  * Completion record: achievement ID -> IDs of champions that completed it
  */
 type CompletedChampionIdsByAchievement = Record<number, number[]>;
+
+/**
+ * The most recent change made through a champion card, kept so a misclick can be undone.
+ * Only the achievements that actually flipped are stored, so a partial "toggle all" reverts correctly.
+ */
+interface ChampionCardChange {
+  championId: number;
+  championName: string;
+  /** Achievements whose completion state was flipped by the change */
+  achievementIds: number[];
+  /** Completion state the change switched those achievements to */
+  completed: boolean;
+  /** Whether the change is currently undone (so only Redo is available) */
+  undone: boolean;
+}
+
+/** How long the Undo/Redo message stays on screen */
+const TOAST_DURATION_MS = 2500;
+
+/**
+ * Input types where Ctrl+Z edits text, so the browser's own undo must be left alone.
+ * Checkboxes and buttons are not in this list: the shortcut should still work after clicking them.
+ */
+const NON_TEXT_INPUT_TYPES: ReadonlySet<string> = new Set([
+  'checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'range', 'color', 'image'
+]);
+
+/**
+ * Whether the event target is a field where the user is typing text
+ */
+const isTextEntryTarget = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (target.isContentEditable || target instanceof HTMLTextAreaElement) {
+    return true;
+  }
+  return target instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(target.type);
+};
 
 /**
  * Save file format: the completion record plus the user's custom achievement definitions.
@@ -141,6 +180,7 @@ const loadCustomAchievementIdsFromStorage = (knownIds: ReadonlySet<number>): num
 })
 export class ChampionChecklist {
   private readonly dataDragon = inject(DataDragon);
+  private readonly destroyRef = inject(DestroyRef);
 
   /**
    * Preset buttons shown above the checklist
@@ -246,6 +286,29 @@ export class ChampionChecklist {
    */
   protected readonly completedChampionIdsByAchievement =
     signal<CompletedChampionIdsByAchievement>(loadFromStorage());
+
+  /**
+   * The last champion card change, or null when there is nothing to undo or redo.
+   * Cleared whenever anything other than a champion card changes.
+   */
+  private readonly lastCardChange = signal<ChampionCardChange | null>(null);
+
+  /**
+   * Whether the last card change can be undone
+   */
+  protected readonly canUndo = computed<boolean>(() => this.lastCardChange()?.undone === false);
+
+  /**
+   * Whether the last undone card change can be redone
+   */
+  protected readonly canRedo = computed<boolean>(() => this.lastCardChange()?.undone === true);
+
+  /**
+   * Message shown at the bottom after Undo/Redo, or null when hidden
+   */
+  protected readonly toastMessage = signal<string | null>(null);
+
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * Same data re-indexed by champion ID for convenient per-card lookups
@@ -372,6 +435,10 @@ export class ChampionChecklist {
         JSON.stringify(this.customAchievements())
       );
     });
+    fromEvent<KeyboardEvent>(document, 'keydown')
+      .pipe(takeUntilDestroyed())
+      .subscribe(event => this.onKeydown(event));
+    this.destroyRef.onDestroy(() => clearTimeout(this.toastTimer));
   }
 
   /**
@@ -392,6 +459,7 @@ export class ChampionChecklist {
    * Forget which champions completed the given achievement
    */
   protected resetAchievementProgress(achievementId: number): void {
+    this.clearCardHistory();
     this.completedChampionIdsByAchievement.update(byAchievement => {
       const updated = { ...byAchievement };
       delete updated[achievementId];
@@ -404,6 +472,7 @@ export class ChampionChecklist {
    * custom list but is not selected automatically.
    */
   protected createCustomAchievement(fields: NewAchievement): void {
+    this.clearCardHistory();
     const id = Math.max(
       CUSTOM_ACHIEVEMENT_ID_START - 1,
       ...this.customAchievements().map(achievement => achievement.id)
@@ -415,6 +484,7 @@ export class ChampionChecklist {
    * Replace an existing custom achievement's name and icons, keeping its ID and progress
    */
   protected updateCustomAchievement(updated: Achievement): void {
+    this.clearCardHistory();
     this.customAchievements.update(current =>
       current.map(achievement => (achievement.id === updated.id ? updated : achievement))
     );
@@ -424,6 +494,7 @@ export class ChampionChecklist {
    * Delete a custom achievement along with its progress and its place in the custom list
    */
   protected deleteCustomAchievement(achievementId: number): void {
+    this.clearCardHistory();
     this.customAchievements.update(current => current.filter(achievement => achievement.id !== achievementId));
     this.customAchievementIds.update(current => current.filter(id => id !== achievementId));
     this.resetAchievementProgress(achievementId);
@@ -433,6 +504,7 @@ export class ChampionChecklist {
    * Switch to the given achievement preset
    */
   protected selectPreset(presetId: string): void {
+    this.clearCardHistory();
     this.selectedPresetId.set(presetId);
   }
 
@@ -441,6 +513,7 @@ export class ChampionChecklist {
    * the maximum is reached
    */
   protected toggleCustomAchievement(achievementId: number): void {
+    this.clearCardHistory();
     this.customAchievementIds.update(current => {
       if (current.includes(achievementId)) {
         return current.filter(id => id !== achievementId);
@@ -453,6 +526,7 @@ export class ChampionChecklist {
    * Select a role filter; pressing the active one again clears the filter
    */
   protected toggleRole(role: RoleFilter): void {
+    this.clearCardHistory();
     this.selectedRole.update(current => (current === role ? null : role));
   }
 
@@ -460,6 +534,7 @@ export class ChampionChecklist {
    * Update the search query from the search input
    */
   protected onSearchInput(event: Event): void {
+    this.clearCardHistory();
     this.searchQuery.set((event.target as HTMLInputElement).value);
   }
 
@@ -467,6 +542,7 @@ export class ChampionChecklist {
    * Shuffle the champion cards into a new random order
    */
   protected reroll(): void {
+    this.clearCardHistory();
     const ranks: Record<number, number> = {};
     for (const champion of this.champions()) {
       ranks[champion.id] = Math.random();
@@ -485,14 +561,8 @@ export class ChampionChecklist {
    * Toggle a single achievement's completion state for a champion
    */
   protected toggleAchievement(championId: number, achievementId: number): void {
-    this.completedChampionIdsByAchievement.update(byAchievement => {
-      const championIds = byAchievement[achievementId] ?? [];
-      const isCompleted = championIds.includes(championId);
-      const updatedChampionIds = isCompleted
-        ? championIds.filter(id => id !== championId)
-        : [...championIds, championId];
-      return { ...byAchievement, [achievementId]: updatedChampionIds };
-    });
+    const completed = !this.completedAchievementIdsFor(championId).includes(achievementId);
+    this.changeChampionAchievements(championId, [achievementId], completed);
   }
 
   /**
@@ -503,19 +573,120 @@ export class ChampionChecklist {
     const completedIds = this.completedAchievementIdsFor(championId);
     const allCompleted = achievementIds.length > 0 &&
       achievementIds.every(id => completedIds.includes(id));
+    const completed = !allCompleted;
+    // Only the achievements that actually change, so undoing a partial toggle restores exactly those
+    const changedIds = achievementIds.filter(id => completedIds.includes(id) !== completed);
+    this.changeChampionAchievements(championId, changedIds, completed);
+  }
 
+  /**
+   * Revert the last champion card change
+   */
+  protected undo(): void {
+    const change = this.lastCardChange();
+    if (change === null || change.undone) {
+      return;
+    }
+    this.setChampionAchievements(change.championId, change.achievementIds, !change.completed);
+    this.lastCardChange.set({ ...change, undone: true });
+    this.showToast(change, !change.completed);
+  }
+
+  /**
+   * Re-apply the champion card change that was just undone
+   */
+  protected redo(): void {
+    const change = this.lastCardChange();
+    if (change === null || !change.undone) {
+      return;
+    }
+    this.setChampionAchievements(change.championId, change.achievementIds, change.completed);
+    this.lastCardChange.set({ ...change, undone: false });
+    this.showToast(change, change.completed);
+  }
+
+  /**
+   * Ctrl+Z undoes and Ctrl+Shift+Z redoes, except while typing in a text field
+   * (where they edit the text) or while the settings popup is open
+   */
+  private onKeydown(event: KeyboardEvent): void {
+    const isZ = event.code === 'KeyZ' || event.key.toLowerCase() === 'z';
+    if (!isZ || !(event.ctrlKey || event.metaKey) || event.altKey) {
+      return;
+    }
+    if (this.settingsOpen() || isTextEntryTarget(event.target)) {
+      return;
+    }
+    if (event.shiftKey ? this.canRedo() : this.canUndo()) {
+      event.preventDefault();
+      if (event.shiftKey) {
+        this.redo();
+      } else {
+        this.undo();
+      }
+    }
+  }
+
+  /**
+   * Mark or unmark the given achievements for a champion and remember the change for Undo.
+   * Does nothing (and keeps the existing history) when no achievement would change.
+   */
+  private changeChampionAchievements(
+    championId: number,
+    achievementIds: number[],
+    completed: boolean
+  ): void {
+    if (achievementIds.length === 0) {
+      return;
+    }
+    this.setChampionAchievements(championId, achievementIds, completed);
+    this.lastCardChange.set({
+      championId,
+      championName: this.champions().find(champion => champion.id === championId)?.name ?? 'this champion',
+      achievementIds,
+      completed,
+      undone: false
+    });
+  }
+
+  /**
+   * Set (not toggle) the completion state of the given achievements for a champion
+   */
+  private setChampionAchievements(
+    championId: number,
+    achievementIds: number[],
+    completed: boolean
+  ): void {
     this.completedChampionIdsByAchievement.update(byAchievement => {
       const updated = { ...byAchievement };
       for (const achievementId of achievementIds) {
         const championIds = updated[achievementId] ?? [];
-        if (allCompleted) {
-          updated[achievementId] = championIds.filter(id => id !== championId);
-        } else if (!championIds.includes(championId)) {
+        const isCompleted = championIds.includes(championId);
+        if (completed && !isCompleted) {
           updated[achievementId] = [...championIds, championId];
+        } else if (!completed && isCompleted) {
+          updated[achievementId] = championIds.filter(id => id !== championId);
         }
       }
       return updated;
     });
+  }
+
+  /**
+   * Forget the last champion card change, making Undo and Redo unavailable
+   */
+  private clearCardHistory(): void {
+    this.lastCardChange.set(null);
+  }
+
+  /**
+   * Briefly show what Undo/Redo just did, e.g. "Enabled achievement for Ahri"
+   */
+  private showToast(change: ChampionCardChange, completed: boolean): void {
+    const noun = change.achievementIds.length > 1 ? 'achievements' : 'achievement';
+    this.toastMessage.set(`${completed ? 'Enabled' : 'Disabled'} ${noun} for ${change.championName}`);
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toastMessage.set(null), TOAST_DURATION_MS);
   }
 
   /**
@@ -556,6 +727,7 @@ export class ChampionChecklist {
           console.error('Selected file is not a valid checklist JSON file');
           return;
         }
+        this.clearCardHistory();
         this.customAchievements.set(saveFile.customAchievements);
         this.completedChampionIdsByAchievement.set(saveFile.completed);
         // Drop picks for custom achievements the file doesn't define
